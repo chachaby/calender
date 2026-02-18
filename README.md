@@ -1,2 +1,144 @@
-# calender
-dashbord jurnalharian
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalender 2025 Offline</title>
+
+<link rel="manifest" href="manifest.json">
+
+<style>
+@page { size: A4 portrait; margin: 15mm; }
+
+body { font-family: Arial, sans-serif; margin: 0; background: #ffffff; }
+
+.page { page-break-after: always; }
+
+h1 { text-align: center; margin-bottom: 20px; color: #c2185b; }
+
+table { width: 100%; border-collapse: collapse; }
+
+th { background: #ec407a; color: white; padding: 10px; }
+
+td { border: 1px solid #ddd; height: 115px; vertical-align: top; padding: 6px; }
+
+.date-number { font-weight: bold; margin-bottom: 4px; }
+
+.note-area {
+    width: 100%;
+    height: 80px;
+    border: none;
+    resize: none;
+    font-size: 12px;
+    background:
+        repeating-linear-gradient(
+            to bottom,
+            transparent,
+            transparent 18px,
+            #f8bbd0 19px
+        );
+    line-height: 19px;
+    outline: none;
+}
+
+.libur { background: #ff80ab33; }
+.cuti { background: #ffc1e355; }
+.empty { background: #f9f9f9; }
+</style>
+</head>
+<body>
+
+<div id="calendar"></div>
+
+<script>
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("service-worker.js");
+}
+
+const months = ["Januari","Februari","Maret","April","Mei","Juni",
+"Juli","Agustus","September","Oktober","November","Desember"];
+
+const daysInMonth = [31,28,31,30,31,30,31,31,30,31,30,31];
+
+const liburNasional = {"2025-01-01":1,"2025-01-27":1,"2025-01-29":1,
+"2025-03-29":1,"2025-03-31":1,"2025-04-01":1,"2025-04-18":1,"2025-04-20":1,
+"2025-05-01":1,"2025-05-12":1,"2025-05-29":1,"2025-06-01":1,"2025-06-06":1,
+"2025-06-27":1,"2025-08-17":1,"2025-09-05":1,"2025-12-25":1};
+
+const cutiBersama = {"2025-04-02":1,"2025-04-03":1,"2025-04-04":1,
+"2025-05-13":1,"2025-05-30":1,"2025-12-26":1};
+
+let firstDay = 4;
+const container = document.getElementById("calendar");
+
+for (let m = 0; m < 12; m++) {
+    let page = document.createElement("div");
+    page.className = "page";
+
+    let title = document.createElement("h1");
+    title.innerText = months[m] + " 2025";
+    page.appendChild(title);
+
+    let table = document.createElement("table");
+    let headerRow = document.createElement("tr");
+
+    ["Min","Sen","Sel","Rab","Kam","Jum","Sab"].forEach(day => {
+        let th = document.createElement("th");
+        th.innerText = day;
+        headerRow.appendChild(th);
+    });
+    table.appendChild(headerRow);
+
+    let row = document.createElement("tr");
+
+    for (let i = 0; i < firstDay; i++) {
+        let cell = document.createElement("td");
+        cell.className = "empty";
+        row.appendChild(cell);
+    }
+
+    let date = 1;
+
+    while (date <= daysInMonth[m]) {
+        if ((firstDay + date - 1) % 7 === 0 && date !== 1) {
+            table.appendChild(row);
+            row = document.createElement("tr");
+        }
+
+        let cell = document.createElement("td");
+
+        let mo = String(m+1).padStart(2,'0');
+        let d = String(date).padStart(2,'0');
+        let key = `2025-${mo}-${d}`;
+
+        if (liburNasional[key]) cell.classList.add("libur");
+        if (cutiBersama[key]) cell.classList.add("cuti");
+
+        let savedNote = localStorage.getItem(key) || "";
+
+        cell.innerHTML = `
+            <div class="date-number">${date}</div>
+            <textarea class="note-area" data-date="${key}">${savedNote}</textarea>
+        `;
+
+        row.appendChild(cell);
+        date++;
+    }
+
+    table.appendChild(row);
+    page.appendChild(table);
+    container.appendChild(page);
+
+    firstDay = (firstDay + daysInMonth[m]) % 7;
+}
+
+document.addEventListener("input", function(e) {
+    if (e.target.classList.contains("note-area")) {
+        localStorage.setItem(e.target.dataset.date, e.target.value);
+    }
+});
+</script>
+
+</body>
+</html>
+
